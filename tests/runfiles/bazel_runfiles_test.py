@@ -11,31 +11,26 @@ import unittest
 import zipfile
 
 import bazel_runfiles
+import bazel_runfiles.runfiles as bazel_runfiles_impl
 
 from python import runfiles
-from python.bazel_runfiles import bazel_runfiles as sibling_bazel_runfiles
-from python.bazel_runfiles.bazel_runfiles import runfiles as bazel_runfiles_impl
 from python.runfiles import runfiles as runfiles_alias
 
 
 class BazelTargetTest(unittest.TestCase):
     def test_bazel_runfiles_target_imports_like_the_wheel(self) -> None:
-        # `@rules_python//python/bazel_runfiles` gives the same import name
+        # `@rules_python//python/runfiles` also gives the same import name
         # as the `bazel-runfiles` wheel.
         self.assertEqual(bazel_runfiles.Runfiles.__module__, "bazel_runfiles.runfiles")
-        self.assertEqual(
-            pathlib.Path(bazel_runfiles.__file__).resolve(),
-            pathlib.Path(sibling_bazel_runfiles.__file__).resolve(),
-        )
         for name in ("Runfiles", "Path", "Create", "CreateOrRaise"):
             with self.subTest(name=name):
                 self.assertTrue(hasattr(bazel_runfiles, name))
 
     def test_runfiles_aliases_bazel_runfiles(self) -> None:
-        self.assertIs(runfiles.Runfiles, sibling_bazel_runfiles.Runfiles)
-        self.assertIs(runfiles.Path, sibling_bazel_runfiles.Path)
-        self.assertIs(runfiles.Create, sibling_bazel_runfiles.Create)
-        self.assertIs(runfiles.CreateOrRaise, sibling_bazel_runfiles.CreateOrRaise)
+        self.assertIs(runfiles.Runfiles, bazel_runfiles.Runfiles)
+        self.assertIs(runfiles.Path, bazel_runfiles.Path)
+        self.assertIs(runfiles.Create, bazel_runfiles.Create)
+        self.assertIs(runfiles.CreateOrRaise, bazel_runfiles.CreateOrRaise)
 
     def test_legacy_private_names_still_import(self) -> None:
         for name in (
@@ -71,7 +66,7 @@ class SourceLayoutTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.tmp = pathlib.Path(tmp.name)
-        # The `python` directory: `runfiles/` and `bazel_runfiles/bazel_runfiles/`.
+        # The `python` directory, which holds `runfiles/`.
         self.src = pathlib.Path(runfiles.__file__).resolve().parents[1]
 
     def _copy(self, package: str, dest: pathlib.Path) -> None:
@@ -84,33 +79,11 @@ class SourceLayoutTest(unittest.TestCase):
     def test_legacy_rules_python_prefix_still_imports(self) -> None:
         python_dir = self.tmp / "rules_python" / "python"
         self._copy("runfiles", python_dir)
-        self._copy("bazel_runfiles/bazel_runfiles", python_dir)
-        result = _run_check("rules_python_prefix", self.tmp)
-        self.assertEqual(result.returncode, 0, result.stderr)
-
-    def test_bazel_target_does_not_fall_back_to_top_level_bazel_runfiles(
-        self,
-    ) -> None:
-        # `python.runfiles` without its sibling `python.bazel_runfiles` is
-        # broken. It must say so rather than pick up whatever top-level
-        # `bazel_runfiles` is importable, e.g. another version from PyPI.
-        python_dir = self.tmp / "tree" / "python"
-        self._copy("runfiles", python_dir)
-        # A regular package, so that it isn't merged with the `python`
-        # namespace package of this test's own runfiles.
-        (python_dir / "__init__.py").write_text("")
-        decoy = self.tmp / "decoy" / "bazel_runfiles"
-        decoy.mkdir(parents=True)
-        (decoy / "__init__.py").write_text("")
-        (decoy / "runfiles.py").write_text(
-            "DECOY = True\n"
-            "Runfiles = _Runfiles = _DirectoryBased = _ManifestBased = "
-            "_RepositoryMapping = object\n"
+        # `//python/runfiles` also adds `runfiles/private` to sys.path.
+        result = _run_check(
+            "rules_python_prefix", self.tmp, python_dir / "runfiles" / "private"
         )
-        result = _run_check("missing_sibling", self.tmp / "tree", self.tmp / "decoy")
-        self.assertNotEqual(result.returncode, 0, result.stdout)
-        self.assertIn("ModuleNotFoundError", result.stderr)
-        self.assertIn("python.bazel_runfiles", result.stderr)
+        self.assertEqual(result.returncode, 0, result.stderr)
 
 
 class WheelTest(unittest.TestCase):

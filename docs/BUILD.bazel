@@ -191,8 +191,8 @@ sphinx_docs_library(
 
 sphinx_docs_library(
     name = "bazel_runfiles_api_srcs",
-    srcs = ["//python/bazel_runfiles"],
-    strip_prefix = "python/bazel_runfiles/",
+    srcs = ["//python/runfiles:bazel_runfiles"],
+    strip_prefix = "python/runfiles/private/",
 )
 
 readthedocs_install(

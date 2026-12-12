@@ -16,33 +16,16 @@
 
 The implementation lives in the `bazel_runfiles` package, whose name can't
 clash with other top-level `runfiles` modules (such as the one PyCharm puts
-on `sys.path`). Code that uses the `bazel-runfiles` wheel should import from
-`bazel_runfiles`, and so can Bazel targets that depend on
-`@rules_python//python/bazel_runfiles`. Bazel targets that depend on
-`@rules_python//python/runfiles` keep `from python.runfiles import Runfiles`.
+on `sys.path`). Both the `bazel-runfiles` wheel and the
+`@rules_python//python/runfiles` target make it importable, so
+`from bazel_runfiles import Runfiles` works everywhere and yields the same
+objects as `runfiles` and `python.runfiles`.
 """
 
-# Pick the import by where this module lives rather than by trying one and
-# falling back: a fallback would hide a real import error behind an unrelated
-# top-level `bazel_runfiles` (for example an older wheel in site-packages).
-if __package__ == "runfiles":
-    # The `bazel-runfiles` wheel: `runfiles` and `bazel_runfiles` are both
-    # top-level packages. Under Bazel this branch never runs.
-    from bazel_runfiles.runfiles import *  # noqa: F403
-    from bazel_runfiles.runfiles import (  # noqa: F401
-        _DirectoryBased,
-        _ManifestBased,
-        _RepositoryMapping,
-        _Runfiles,
-    )
-else:
-    # The Bazel target: `python.runfiles` or `rules_python.python.runfiles`.
-    # The sibling path keeps it on the copy from this repo, even when another
-    # `bazel_runfiles` (for example from PyPI) is importable.
-    from ..bazel_runfiles.bazel_runfiles.runfiles import *  # noqa: F403
-    from ..bazel_runfiles.bazel_runfiles.runfiles import (  # noqa: F401
-        _DirectoryBased,
-        _ManifestBased,
-        _RepositoryMapping,
-        _Runfiles,
-    )
+from bazel_runfiles.runfiles import *  # noqa: F403
+from bazel_runfiles.runfiles import (  # noqa: F401
+    _DirectoryBased,
+    _ManifestBased,
+    _RepositoryMapping,
+    _Runfiles,
+)

@@ -27,10 +27,8 @@ The Runfiles API is available from two sources, a direct Bazel target, and a [py
         from python.runfiles import Runfiles
     ```
 
-    To use the same import as the PyPI package, depend on
-    `@rules_python//python/bazel_runfiles` instead and import
-    `from bazel_runfiles import Runfiles`. Use one of the two imports per
-    program: their classes are distinct objects.
+    The same target also supports the PyPI package's import,
+    `from bazel_runfiles import Runfiles`. Both imports give the same objects.
 
 ## Pypi imports
 

@@ -49,10 +49,8 @@ pytest_test(
         "3.14",
     ],
     target_compatible_with = SUPPORTS_BZLMOD,
-    deps = [
-        "//python/bazel_runfiles",
-        "//python/runfiles",
-    ],
+    # Only the public target: it must make `bazel_runfiles` importable too.
+    deps = ["//python/runfiles"],
 )
 
 build_test(
